@@ -1,0 +1,517 @@
+{
+  "info": {
+    "name": "ColdTrace API - Evidencias",
+    "description": "Colección de evidencias de la API ColdTrace: autenticación JWT, roles, CRUD de productos, lotes, temperaturas y operaciones.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" },
+    { "key": "guestToken", "value": "" },
+    { "key": "productoId", "value": "1" },
+    { "key": "productoNuevoId", "value": "" },
+    { "key": "loteNuevoId", "value": "" },
+    { "key": "tempId", "value": "" },
+    { "key": "operacionId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 - Autenticacion",
+      "item": [
+        {
+          "name": "Login ADMIN",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Devuelve un JWT', () => pm.expect(body.token).to.be.a('string').and.not.empty);",
+                  "pm.test('Rol ADMIN', () => pm.expect(body.rol).to.eql('ADMIN'));",
+                  "pm.collectionVariables.set('token', body.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login GUEST",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"guest\",\n  \"password\": \"guest123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Rol GUEST', () => pm.expect(body.rol).to.eql('GUEST'));",
+                  "pm.collectionVariables.set('guestToken', body.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registro publico (rol forzado USER)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"pm_{{$timestamp}}_{{$randomInt}}\",\n  \"password\": \"postman123\",\n  \"rol\": \"ADMIN\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('El servidor ignora rol=ADMIN y asigna USER', () => pm.expect(body.rol).to.eql('USER'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Seguridad por rol",
+      "item": [
+        {
+          "name": "GET sin token -> 401",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/productos", "host": ["{{baseUrl}}"], "path": ["api", "productos"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 sin token', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GUEST no puede crear producto -> 403",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{guestToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Producto no permitido\",\n  \"tipo\": \"Test\",\n  \"temperaturaMinima\": 2,\n  \"temperaturaMaxima\": 8,\n  \"vidaUtilDias\": 30\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/productos", "host": ["{{baseUrl}}"], "path": ["api", "productos"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 para GUEST', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Productos (CRUD)",
+      "item": [
+        {
+          "name": "GET productos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/productos", "host": ["{{baseUrl}}"], "path": ["api", "productos"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Lista con datos sembrados', () => pm.expect(body).to.be.an('array').that.is.not.empty);",
+                  "pm.collectionVariables.set('productoId', body[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET producto por id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/productos/{{productoId}}", "host": ["{{baseUrl}}"], "path": ["api", "productos", "{{productoId}}"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Devuelve el producto solicitado', () => pm.expect(String(body.id)).to.eql(String(pm.collectionVariables.get('productoId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST producto",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Producto Postman {{$timestamp}}\",\n  \"tipo\": \"Reactivo\",\n  \"temperaturaMinima\": 2,\n  \"temperaturaMaxima\": 8,\n  \"vidaUtilDias\": 45\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/productos", "host": ["{{baseUrl}}"], "path": ["api", "productos"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('ID asignado', () => pm.expect(body.id).to.be.a('number'));",
+                  "pm.collectionVariables.set('productoNuevoId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT producto",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Producto Postman editado\",\n  \"tipo\": \"Reactivo\",\n  \"temperaturaMinima\": 1,\n  \"temperaturaMaxima\": 7,\n  \"vidaUtilDias\": 60\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/productos/{{productoNuevoId}}", "host": ["{{baseUrl}}"], "path": ["api", "productos", "{{productoNuevoId}}"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Nombre actualizado', () => pm.expect(body.nombre).to.eql('Producto Postman editado'));",
+                  "pm.test('Rango termico actualizado', () => pm.expect(body.temperaturaMinima).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE producto",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/productos/{{productoNuevoId}}", "host": ["{{baseUrl}}"], "path": ["api", "productos", "{{productoNuevoId}}"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Lotes y temperaturas",
+      "item": [
+        {
+          "name": "GET lotes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/lotes", "host": ["{{baseUrl}}"], "path": ["api", "lotes"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Lista de lotes', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST lote",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"PM-{{$timestamp}}\",\n  \"fechaVencimiento\": \"2027-12-31\",\n  \"estado\": \"ACTIVO\",\n  \"producto\": { \"id\": {{productoId}} }\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/lotes", "host": ["{{baseUrl}}"], "path": ["api", "lotes"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Lote asociado al producto', () => pm.expect(body.producto.id).to.eql(pm.collectionVariables.get('productoId')));",
+                  "pm.collectionVariables.set('loteNuevoId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST temperatura",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"temperatura\": 4.2,\n  \"ubicacion\": \"Postman\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/lotes/{{loteNuevoId}}/temperaturas", "host": ["{{baseUrl}}"], "path": ["api", "lotes", "{{loteNuevoId}}", "temperaturas"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Temperatura registrada', () => pm.expect(body.temperatura).to.eql(4.2));",
+                  "pm.collectionVariables.set('tempId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT temperatura",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"temperatura\": 5.5,\n  \"ubicacion\": \"Postman-editado\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/lotes/{{loteNuevoId}}/temperaturas/{{tempId}}", "host": ["{{baseUrl}}"], "path": ["api", "lotes", "{{loteNuevoId}}", "temperaturas", "{{tempId}}"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Temperatura actualizada', () => pm.expect(body.temperatura).to.eql(5.5));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE temperatura",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/lotes/{{loteNuevoId}}/temperaturas/{{tempId}}", "host": ["{{baseUrl}}"], "path": ["api", "lotes", "{{loteNuevoId}}", "temperaturas", "{{tempId}}"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE lote",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/lotes/{{loteNuevoId}}", "host": ["{{baseUrl}}"], "path": ["api", "lotes", "{{loteNuevoId}}"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Operaciones",
+      "item": [
+        {
+          "name": "GET operaciones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/operaciones", "host": ["{{baseUrl}}"], "path": ["api", "operaciones"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Lista de operaciones', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST operacion (despacho)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"manifiesto\": \"MF-PM-{{$timestamp}}\",\n  \"transportista\": \"Postman Logistics\",\n  \"tipoProducto\": \"Reactivo\",\n  \"controlesConfirmados\": [\"Sello intacto\", \"Datalogger activo\"],\n  \"inspector\": \"Postman Runner\",\n  \"firma\": \"firma-postman\",\n  \"evidencia\": \"evidencia-postman.jpg\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/operaciones", "host": ["{{baseUrl}}"], "path": ["api", "operaciones"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Estado EN_TRANSITO', () => pm.expect(body.estado).to.eql('EN_TRANSITO'));",
+                  "pm.collectionVariables.set('operacionId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT recepcion",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"temperatura\": 4.5,\n  \"logger\": \"DL-OK\",\n  \"sello\": true,\n  \"dano\": false,\n  \"firma\": \"Postman\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/operaciones/{{operacionId}}/recepcion", "host": ["{{baseUrl}}"], "path": ["api", "operaciones", "{{operacionId}}", "recepcion"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Estado RECEPCIONADO', () => pm.expect(body.estado).to.eql('RECEPCIONADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE operacion (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/operaciones/{{operacionId}}", "host": ["{{baseUrl}}"], "path": ["api", "operaciones", "{{operacionId}}"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

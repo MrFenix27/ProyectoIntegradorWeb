@@ -4,5 +4,5 @@ workspace:
 
 localResources:
   collections:
-    - ../proyectointegradorfabiano/docs/ColdTrace API - Avance Completo (Auth +
+    - ../docs/ColdTrace API - Avance Completo (Auth +
       JWT + JPQL)

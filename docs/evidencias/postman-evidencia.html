@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Evidencias Postman - ColdTrace</title>
+<style>
+  :root { --orange:#ff6c37; --ink:#1c1c1c; --muted:#6b7280; --line:#e5e7eb; --bg:#f6f7f9; --green:#0f9d58; --red:#d93025; --amber:#b26a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#dfe3e8; font-family:'Segoe UI', Arial, sans-serif; color:var(--ink); }
+  .sheet { width:1340px; margin:28px auto; background:#fff; padding:38px 44px 30px; box-shadow:0 2px 14px rgba(0,0,0,.12); }
+  .top { border-left:7px solid var(--orange); padding-left:18px; margin-bottom:22px; }
+  .brand { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .logo { font-weight:800; font-size:21px; letter-spacing:-.3px; }
+  .tag { background:var(--orange); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.4px; padding:3px 7px; border-radius:4px; }
+  .title { font-size:30px; font-weight:700; letter-spacing:-.4px; }
+  .subtitle { font-size:16px; color:#374151; margin-top:2px; }
+  .meta { font-size:12.5px; color:var(--muted); margin-top:7px; }
+  .meta code, footer code { background:#f1f3f5; padding:1px 5px; border-radius:3px; font-size:11.5px; }
+  .stats { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin:18px 0 14px; }
+  .stat { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  .stat .n { display:block; font-size:26px; font-weight:750; line-height:1.1; }
+  .stat .l { display:block; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.7px; margin-top:3px; }
+  .stat.good .n { color:var(--green); }
+  .note { background:#fff8f5; border:1px solid #ffd9c9; border-left:4px solid var(--orange); padding:11px 14px; font-size:13.5px; border-radius:0 6px 6px 0; margin-bottom:18px; }
+  h2 { font-size:19px; margin:24px 0 12px; padding-bottom:5px; border-bottom:2px solid var(--line); }
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start; }
+  .card { border:1px solid var(--line); border-radius:9px; overflow:hidden; break-inside:avoid; background:#fff; }
+  .card-head { display:flex; align-items:center; gap:9px; padding:10px 12px; background:#fafbfc; border-bottom:1px solid var(--line); }
+  .spacer { flex:1; }
+  .name { font-weight:650; font-size:13.5px; }
+  .method { font-size:10.5px; font-weight:800; letter-spacing:.6px; padding:3px 6px; border-radius:4px; color:#fff; }
+  .m-get { background:#2f80ed; } .m-post { background:#0f9d58; } .m-put { background:#b26a00; } .m-delete { background:#d93025; }
+  .status { font-size:11px; font-weight:700; padding:3px 7px; border-radius:10px; white-space:nowrap; }
+  .status.ok { background:#e6f4ea; color:#0b6b3a; }
+  .status.warn { background:#fef3c7; color:#92400e; }
+  .status.deny { background:#fde2e1; color:#a50e0e; }
+  .status.err { background:#fde2e1; color:#a50e0e; }
+  .time { font-size:11px; color:var(--muted); white-space:nowrap; }
+  .url { font-family:Consolas, monospace; font-size:11.5px; color:#374151; padding:8px 12px; background:#fff; border-bottom:1px dashed var(--line); word-break:break-all; }
+  .tests { display:flex; flex-wrap:wrap; gap:5px; padding:8px 12px; border-bottom:1px solid var(--line); }
+  .tests span { font-size:10.5px; padding:2px 6px; border-radius:10px; }
+  .tests .pass { background:#e6f4ea; color:#0b6b3a; }
+  .tests .fail { background:#fde2e1; color:#a50e0e; }
+  .bodies { display:grid; grid-template-columns:1fr 1fr; gap:0; }
+  .body { padding:9px 11px; min-width:0; }
+  .body + .body { border-left:1px solid var(--line); }
+  .label { font-size:10px; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); margin-bottom:4px; }
+  pre { margin:0; font-family:Consolas, 'Courier New', monospace; font-size:10.5px; line-height:1.35; white-space:pre-wrap; word-break:break-word; max-height:250px; overflow:hidden; -webkit-mask-image:linear-gradient(#000 82%, transparent 100%); mask-image:linear-gradient(#000 82%, transparent 100%); }
+  .empty { font-size:11px; color:#9ca3af; font-style:italic; }
+  .results { width:100%; border-collapse:collapse; font-size:12px; margin-top:6px; }
+  .results th { text-align:left; background:var(--bg); border-bottom:2px solid var(--line); padding:7px 8px; font-size:10.5px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); }
+  .results td { border-bottom:1px solid var(--line); padding:6px 8px; vertical-align:middle; }
+  .results tr:nth-child(even) td { background:#fcfcfd; }
+  .results .dim { color:var(--muted); font-size:11px; }
+  .results .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .conclusion { margin-top:14px; padding:11px 14px; background:#f0f7ff; border-left:4px solid #2f80ed; font-size:13px; }
+  footer { margin-top:22px; padding-top:10px; border-top:1px solid var(--line); font-size:10.5px; color:var(--muted); }
+</style></head>
+<body>
+<section class="sheet" id="parte-1">
+    <header class="top">
+      <div class="brand"><span class="logo">ColdTrace</span><span class="tag">POSTMAN</span></div>
+      <div class="title">Evidencias de pruebas de la API</div>
+      <div class="subtitle">Resumen de la ejecución · autenticación JWT y control de acceso por rol</div>
+      <div class="meta">Colección <b>ColdTrace API - Evidencias</b> · Postman CLI 1.74.0 · API local <code>http://localhost:8080</code> · 03-dic-2026</div>
+    </header>
+    <div class="stats">
+  <div class="stat"><span class="n">20</span><span class="l">requests</span></div>
+  <div class="stat"><span class="n">36</span><span class="l">assertions</span></div>
+  <div class="stat good"><span class="n">36/36</span><span class="l">pass</span></div>
+  <div class="stat"><span class="n">2.2 s</span><span class="l">duración</span></div>
+  <div class="stat"><span class="n">25 ms</span><span class="l">promedio</span></div>
+</div>
+  <div class="note">Se ejecutaron <b>20 peticiones</b> y <b>36 aserciones</b> contra el backend local (perfil H2). Resultado: <b>36/36 aserciones correctas</b>, 0 fallos.</div>
+  <h2>Autenticación y seguridad</h2>
+  <div class="cards"><article class="card">
+    <div class="card-head">
+      <span class="method m-post">POST</span>
+      <span class="name">Login ADMIN</span>
+      <span class="spacer"></span>
+      <span class="status ok">200 OK</span>
+      <span class="time">90 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/auth/login</div>
+    <div class="tests"><span class="pass">✓ 200 OK</span><span class="pass">✓ Devuelve un JWT</span><span class="pass">✓ Rol ADMIN</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><pre>{
+  "username": "admin",
+  "password": "admin123"
+}</pre></div><div class="body"><div class="label">Response body</div><pre>{
+  "token": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiIsInJvbCI6IkFETUlOIiwiaWF0IjoxNzk2MzMwNjY4LCJleHAiOjE3OTY0MTcwNjh9.JbJWAbZ4oEKCe0aNku8LEI7PqFK830mBXt77bM9OSp4",
+  "username": "admin",
+  "rol": "ADMIN"
+}</pre></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-post">POST</span>
+      <span class="name">Login GUEST</span>
+      <span class="spacer"></span>
+      <span class="status ok">200 OK</span>
+      <span class="time">77 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/auth/login</div>
+    <div class="tests"><span class="pass">✓ 200 OK</span><span class="pass">✓ Rol GUEST</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><pre>{
+  "username": "guest",
+  "password": "guest123"
+}</pre></div><div class="body"><div class="label">Response body</div><pre>{
+  "token": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJndWVzdCIsInJvbCI6IkdVRVNUIiwiaWF0IjoxNzk2MzMwNjY5LCJleHAiOjE3OTY0MTcwNjl9.AEu3g8r00RCPqxziQUO1KiSZvhJxYnKba0Pk0ABqumE",
+  "username": "guest",
+  "rol": "GUEST"
+}</pre></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-post">POST</span>
+      <span class="name">Registro publico (rol forzado USER)</span>
+      <span class="spacer"></span>
+      <span class="status ok">201 Created</span>
+      <span class="time">79 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/auth/register</div>
+    <div class="tests"><span class="pass">✓ 201 Created</span><span class="pass">✓ El servidor ignora rol=ADMIN y asigna USER</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><pre>{
+  "username": "pm_1796330669_559",
+  "password": "postman123",
+  "rol": "ADMIN"
+}</pre></div><div class="body"><div class="label">Response body</div><pre>{
+  "token": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJwbV8xNzk2MzMwNjY5XzU1OSIsInJvbCI6IlVTRVIiLCJpYXQiOjE3OTYzMzA2NjksImV4cCI6MTc5NjQxNzA2OX0.qVdkTNYUXBXHqnsHO3abCsJBbtiENecV9wx4zdFY0qY",
+  "username": "pm_1796330669_559",
+  "rol": "USER"
+}</pre></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-get">GET</span>
+      <span class="name">GET sin token -&gt; 401</span>
+      <span class="spacer"></span>
+      <span class="status warn">401 Unauthorized</span>
+      <span class="time">4 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/productos</div>
+    <div class="tests"><span class="pass">✓ 401 sin token</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><div class="empty">Sin cuerpo</div></div><div class="body"><div class="label">Response body</div><pre>{
+  "status": 401,
+  "error": "Unauthorized",
+  "message": "Token ausente o invalido"
+}</pre></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-post">POST</span>
+      <span class="name">GUEST no puede crear producto -&gt; 403</span>
+      <span class="spacer"></span>
+      <span class="status deny">403 Forbidden</span>
+      <span class="time">7 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/productos</div>
+    <div class="tests"><span class="pass">✓ 403 para GUEST</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><pre>{
+  "nombre": "Producto no permitido",
+  "tipo": "Test",
+  "temperaturaMinima": 2,
+  "temperaturaMaxima": 8,
+  "vidaUtilDias": 30
+}</pre></div><div class="body"><div class="label">Response body</div><pre>{
+  "status": 403,
+  "error": "Forbidden",
+  "message": "Tu rol no tiene permiso para esta accion"
+}</pre></div></div>
+  </article></div>
+    <footer>Salida real de <code>postman collection run docs/postman/ColdTrace-API.postman_collection.json</code>. Las capturas se generan con Playwright a partir de la salida verbose; no son maquetas.</footer>
+  </section>
+<section class="sheet" id="parte-2">
+    <header class="top">
+      <div class="brand"><span class="logo">ColdTrace</span><span class="tag">POSTMAN</span></div>
+      <div class="title">Evidencias de pruebas de la API</div>
+      <div class="subtitle">CRUD de productos · roles ADMIN y USER</div>
+      <div class="meta">Colección <b>ColdTrace API - Evidencias</b> · Postman CLI 1.74.0 · API local <code>http://localhost:8080</code> · 03-dic-2026</div>
+    </header>
+    <h2>Productos</h2>
+  <div class="cards"><article class="card">
+    <div class="card-head">
+      <span class="method m-get">GET</span>
+      <span class="name">GET productos</span>
+      <span class="spacer"></span>
+      <span class="status ok">200 OK</span>
+      <span class="time">11 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/productos</div>
+    <div class="tests"><span class="pass">✓ 200 OK</span><span class="pass">✓ Lista con datos sembrados</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><div class="empty">Sin cuerpo</div></div><div class="body"><div class="label">Response body</div><pre>[
+  {
+    "nombre": "Vacuna Tipo A",
+    "tipo": "Biologico",
+    "temperaturaMinima": 2,
+    "temperaturaMaxima": 8,
+    "vidaUtilDias": 90,
+    "id": 1
+  },
+  {
+    "nombre": "Plasma Sanguineo",
+    "tipo": "Hemoderivado",
+    "temperaturaMinima": -40,
+    "temperaturaMaxima": -20,
+    "vidaUtilDias": 180,
+    "id": 2
+  },
+  {
+    "nombre": "Reactivos Quimicos",
+    "tipo": "Reactivo",
+    "temperaturaMinima": 2,
+    "temperaturaMaxima": 8,
+    "vidaUtilDias": 60,
+    "id": 3
+  }
+]</pre></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-get">GET</span>
+      <span class="name">GET producto por id</span>
+      <span class="spacer"></span>
+      <span class="status ok">200 OK</span>
+      <span class="time">22 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/productos/1</div>
+    <div class="tests"><span class="pass">✓ 200 OK</span><span class="pass">✓ Devuelve el producto solicitado</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><div class="empty">Sin cuerpo</div></div><div class="body"><div class="label">Response body</div><pre>{
+  "nombre": "Vacuna Tipo A",
+  "tipo": "Biologico",
+  "temperaturaMinima": 2,
+  "temperaturaMaxima": 8,
+  "vidaUtilDias": 90,
+  "id": 1
+}</pre></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-post">POST</span>
+      <span class="name">POST producto</span>
+      <span class="spacer"></span>
+      <span class="status ok">201 Created</span>
+      <span class="time">29 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/productos</div>
+    <div class="tests"><span class="pass">✓ 201 Created</span><span class="pass">✓ ID asignado</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><pre>{
+  "nombre": "Producto Postman 1796330670",
+  "tipo": "Reactivo",
+  "temperaturaMinima": 2,
+  "temperaturaMaxima": 8,
+  "vidaUtilDias": 45
+}</pre></div><div class="body"><div class="label">Response body</div><pre>{
+  "nombre": "Producto Postman 1796330670",
+  "tipo": "Reactivo",
+  "temperaturaMinima": 2,
+  "temperaturaMaxima": 8,
+  "vidaUtilDias": 45,
+  "id": 5
+}</pre></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-put">PUT</span>
+      <span class="name">PUT producto</span>
+      <span class="spacer"></span>
+      <span class="status ok">200 OK</span>
+      <span class="time">27 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/productos/5</div>
+    <div class="tests"><span class="pass">✓ 200 OK</span><span class="pass">✓ Nombre actualizado</span><span class="pass">✓ Rango termico actualizado</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><pre>{
+  "nombre": "Producto Postman editado",
+  "tipo": "Reactivo",
+  "temperaturaMinima": 1,
+  "temperaturaMaxima": 7,
+  "vidaUtilDias": 60
+}</pre></div><div class="body"><div class="label">Response body</div><pre>{
+  "nombre": "Producto Postman editado",
+  "tipo": "Reactivo",
+  "temperaturaMinima": 1,
+  "temperaturaMaxima": 7,
+  "vidaUtilDias": 60,
+  "id": 5
+}</pre></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-delete">DELETE</span>
+      <span class="name">DELETE producto</span>
+      <span class="spacer"></span>
+      <span class="status ok">204 No Content</span>
+      <span class="time">24 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/productos/5</div>
+    <div class="tests"><span class="pass">✓ 204 No Content</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><div class="empty">Sin cuerpo</div></div><div class="body"><div class="label">Response body</div><div class="empty">Sin cuerpo (204)</div></div></div>
+  </article></div>
+    <footer>Salida real de <code>postman collection run docs/postman/ColdTrace-API.postman_collection.json</code>. Las capturas se generan con Playwright a partir de la salida verbose; no son maquetas.</footer>
+  </section>
+<section class="sheet" id="parte-3">
+    <header class="top">
+      <div class="brand"><span class="logo">ColdTrace</span><span class="tag">POSTMAN</span></div>
+      <div class="title">Evidencias de pruebas de la API</div>
+      <div class="subtitle">Lotes y telemetría · registro, edición y eliminación de temperaturas</div>
+      <div class="meta">Colección <b>ColdTrace API - Evidencias</b> · Postman CLI 1.74.0 · API local <code>http://localhost:8080</code> · 03-dic-2026</div>
+    </header>
+    <h2>Lotes y temperaturas</h2>
+  <div class="cards"><article class="card">
+    <div class="card-head">
+      <span class="method m-get">GET</span>
+      <span class="name">GET lotes</span>
+      <span class="spacer"></span>
+      <span class="status ok">200 OK</span>
+      <span class="time">16 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/lotes</div>
+    <div class="tests"><span class="pass">✓ 200 OK</span><span class="pass">✓ Lista de lotes</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><div class="empty">Sin cuerpo</div></div><div class="body"><div class="label">Response body</div><pre>[
+  {
+    "codigo": "VAX-789",
+    "fechaVencimiento": "2026-12-20",
+    "estado": "ACTIVO",
+    "producto": {
+      "nombre": "Vacuna Tipo A",
+      "tipo": "Biologico",
+      "temperaturaMinima": 2,
+      "temperaturaMaxima": 8,
+      "vidaUtilDias": 90,
+      "id": 1
+    },
+    "id": 1
+  },
+  {
+    "codigo": "PLSM-011",
+    "fechaVencimiento": "2027-01-15",
+    "estado": "ACTIVO",
+    "producto": {
+      "nombre": "Plasma Sanguineo",
+      "tipo": "Hemoderivado",
+      "temperaturaMinima": -40,
+      "temperaturaMaxima": -20,
+      "vidaUtilDias": 180,
+      "id": 2
+    },
+    "id": 2
+  },
+  {
+    "codigo": "REAG-55",
+    "fechaVencimiento": "2026-10-05",
+    "estado": "EN_RIESGO",
+    "producto": {
+      "nombre": "Reactivos Quimicos",
+      "tipo": "Reactivo",
+      "temperaturaMinima": 2,
+      "temperaturaMaxima": 8,
+      "vidaUtilDias": 60,
+      "id": 3
+    },
+    "id": 3
+  }
+]</pre></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-post">POST</span>
+      <span class="name">POST lote</span>
+      <span class="spacer"></span>
+      <span class="status ok">201 Created</span>
+      <span class="time">23 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/lotes</div>
+    <div class="tests"><span class="pass">✓ 201 Created</span><span class="pass">✓ Lote asociado al producto</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><pre>{
+  "codigo": "PM-1796330670",
+  "fechaVencimiento": "2027-12-31",
+  "estado": "ACTIVO",
+  "producto": {
+    "id": 1
+  }
+}</pre></div><div class="body"><div class="label">Response body</div><pre>{
+  "codigo": "PM-1796330670",
+  "fechaVencimiento": "2027-12-31",
+  "estado": "ACTIVO",
+  "producto": {
+    "nombre": "Vacuna Tipo A",
+    "tipo": "Biologico",
+    "temperaturaMinima": 2,
+    "temperaturaMaxima": 8,
+    "vidaUtilDias": 90,
+    "id": 1
+  },
+  "id": 5
+}</pre></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-post">POST</span>
+      <span class="name">POST temperatura</span>
+      <span class="spacer"></span>
+      <span class="status ok">201 Created</span>
+      <span class="time">12 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/lotes/5/temperaturas</div>
+    <div class="tests"><span class="pass">✓ 201 Created</span><span class="pass">✓ Temperatura registrada</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><pre>{
+  "temperatura": 4.2,
+  "ubicacion": "Postman"
+}</pre></div><div class="body"><div class="label">Response body</div><pre>{
+  "temperatura": 4.2,
+  "fechaRegistro": "2026-12-03T15:44:30.4156573",
+  "lote": {
+    "codigo": "PM-1796330670",
+    "fechaVencimiento": "2027-12-31",
+    "estado": "ACTIVO",
+    "producto": {
+      "nombre": "Vacuna Tipo A",
+      "tipo": "Biologico",
+      "temperaturaMinima": 2,
+      "temperaturaMaxima": 8,
+      "vidaUtilDias": 90,
+      "id": 1
+    },
+    "id": 5
+  },
+  "ubicacion": "Postman",
+  "id": 5
+}</pre></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-put">PUT</span>
+      <span class="name">PUT temperatura</span>
+      <span class="spacer"></span>
+      <span class="status ok">200 OK</span>
+      <span class="time">19 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/lotes/5/temperaturas/5</div>
+    <div class="tests"><span class="pass">✓ 200 OK</span><span class="pass">✓ Temperatura actualizada</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><pre>{
+  "temperatura": 5.5,
+  "ubicacion": "Postman-editado"
+}</pre></div><div class="body"><div class="label">Response body</div><pre>{
+  "temperatura": 5.5,
+  "fechaRegistro": "2026-12-03T15:44:30.415657",
+  "lote": {
+    "codigo": "PM-1796330670",
+    "fechaVencimiento": "2027-12-31",
+    "estado": "ACTIVO",
+    "producto": {
+      "nombre": "Vacuna Tipo A",
+      "tipo": "Biologico",
+      "temperaturaMinima": 2,
+      "temperaturaMaxima": 8,
+      "vidaUtilDias": 90,
+      "id": 1
+    },
+    "id": 5
+  },
+  "ubicacion": "Postman-editado",
+  "id": 5
+}</pre></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-delete">DELETE</span>
+      <span class="name">DELETE temperatura</span>
+      <span class="spacer"></span>
+      <span class="status ok">204 No Content</span>
+      <span class="time">10 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/lotes/5/temperaturas/5</div>
+    <div class="tests"><span class="pass">✓ 204 No Content</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><div class="empty">Sin cuerpo</div></div><div class="body"><div class="label">Response body</div><div class="empty">Sin cuerpo (204)</div></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-delete">DELETE</span>
+      <span class="name">DELETE lote</span>
+      <span class="spacer"></span>
+      <span class="status ok">204 No Content</span>
+      <span class="time">9 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/lotes/5</div>
+    <div class="tests"><span class="pass">✓ 204 No Content</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><div class="empty">Sin cuerpo</div></div><div class="body"><div class="label">Response body</div><div class="empty">Sin cuerpo (204)</div></div></div>
+  </article></div>
+    <footer>Salida real de <code>postman collection run docs/postman/ColdTrace-API.postman_collection.json</code>. Las capturas se generan con Playwright a partir de la salida verbose; no son maquetas.</footer>
+  </section>
+<section class="sheet" id="parte-4">
+    <header class="top">
+      <div class="brand"><span class="logo">ColdTrace</span><span class="tag">POSTMAN</span></div>
+      <div class="title">Evidencias de pruebas de la API</div>
+      <div class="subtitle">Operaciones logísticas · despacho, recepción y resumen de aserciones</div>
+      <div class="meta">Colección <b>ColdTrace API - Evidencias</b> · Postman CLI 1.74.0 · API local <code>http://localhost:8080</code> · 03-dic-2026</div>
+    </header>
+    <h2>Operaciones</h2>
+  <div class="cards"><article class="card">
+    <div class="card-head">
+      <span class="method m-get">GET</span>
+      <span class="name">GET operaciones</span>
+      <span class="spacer"></span>
+      <span class="status ok">200 OK</span>
+      <span class="time">10 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/operaciones</div>
+    <div class="tests"><span class="pass">✓ 200 OK</span><span class="pass">✓ Lista de operaciones</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><div class="empty">Sin cuerpo</div></div><div class="body"><div class="label">Response body</div><pre>[
+  {
+    "manifiesto": "MF-2026-001",
+    "transportista": "ColdTrace Logistics",
+    "tipoProducto": "Despacho - Vacuna Tipo A",
+    "controlesConfirmados": [
+      "Pre-enfriamiento: Verificado",
+      "Veh├¡culo: TRK-402",
+      "Conductor: A. Torres",
+      "Destino: Centro Norte"
+    ],
+    "inspector": "A. Torres",
+    "firma": null,
+    "evidencia": null,
+    "estado": "RECEPCIONADO",
+    "fechaRegistro": "2026-12-03T12:42:25.703333",
+    "id": 1,
+    "loteId": null
+  },
+  {
+    "manifiesto": "MF-2026-002",
+    "transportista": "ColdTrace Logistics",
+    "tipoProducto": "Recepci├│n - Plasma Sangu├¡neo",
+    "controlesConfirmados": [
+      "Sellos intactos: true",
+      "Sin da├▒os: true",
+      "Datalogger: Normal (sin alertas)",
+      "Temperatura de llegada: -25.0┬░C"
+    ],
+    "inspector": "Responsable de recepci├│n",
+    "firma": null,
+    "evidencia": null,
+    "estado": "RECEPCIONADO",
+    "fechaRegistro": "2026-12-03T13:42:25.703333",
+    "id": 2,
+    "loteId": null
+  },
+  {
+    "manifiesto": "MF-2026-003",
+    "transportista": "ColdTrace Logistics",
+    "tipoProducto": "Despacho - Reactivos Quimicos",
+    "controlesConfirmados": [
+      "Pre-enfriamiento: Verificado",
+      "Veh├¡culo: TRK-118",
+      "Conductor: M. Rios",
+      "Destino: Centro Sur"
+    ],
+    "inspector": "M. Rios",
+    "firma": null,
+    "evidencia": null,
+    "estado": "EN_TRANSITO",
+    "fechaRegistro": "2026-12-03T15:12:25.712653",
+    "id": 3,
+    "loteId": 1
+  }
+]</pre></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-post">POST</span>
+      <span class="name">POST operacion (despacho)</span>
+      <span class="spacer"></span>
+      <span class="status ok">201 Created</span>
+      <span class="time">11 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/operaciones</div>
+    <div class="tests"><span class="pass">✓ 201 Created</span><span class="pass">✓ Estado EN_TRANSITO</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><pre>{
+  "manifiesto": "MF-PM-1796330671",
+  "transportista": "Postman Logistics",
+  "tipoProducto": "Reactivo",
+  "controlesConfirmados": [
+    "Sello intacto",
+    "Datalogger activo"
+  ],
+  "inspector": "Postman Runner",
+  "firma": "firma-postman",
+  "evidencia": "evidencia-postman.jpg"
+}</pre></div><div class="body"><div class="label">Response body</div><pre>{
+  "manifiesto": "MF-PM-1796330671",
+  "transportista": "Postman Logistics",
+  "tipoProducto": "Reactivo",
+  "controlesConfirmados": [
+    "Sello intacto",
+    "Datalogger activo"
+  ],
+  "inspector": "Postman Runner",
+  "firma": "firma-postman",
+  "evidencia": "evidencia-postman.jpg",
+  "estado": "EN_TRANSITO",
+  "fechaRegistro": "2026-12-03T15:44:30.8970987",
+  "id": 5,
+  "loteId": null
+}</pre></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-put">PUT</span>
+      <span class="name">PUT recepcion</span>
+      <span class="spacer"></span>
+      <span class="status ok">200 OK</span>
+      <span class="time">11 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/operaciones/5/recepcion</div>
+    <div class="tests"><span class="pass">✓ 200 OK</span><span class="pass">✓ Estado RECEPCIONADO</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><pre>{
+  "temperatura": 4.5,
+  "logger": "DL-OK",
+  "sello": true,
+  "dano": false,
+  "firma": "Postman"
+}</pre></div><div class="body"><div class="label">Response body</div><pre>{
+  "manifiesto": "MF-PM-1796330671",
+  "transportista": "Postman Logistics",
+  "tipoProducto": "Reactivo",
+  "controlesConfirmados": [
+    "Sello intacto",
+    "Datalogger activo",
+    "Temperatura de llegada: 4.5┬░C",
+    "Datalogger: DL-OK",
+    "Sellos intactos: true",
+    "Sin da├▒os: false"
+  ],
+  "inspector": "Postman Runner",
+  "firma": "Postman",
+  "evidencia": "evidencia-postman.jpg",
+  "estado": "RECEPCIONADO",
+  "fechaRegistro": "2026-12-03T15:44:30.897099",
+  "id": 5,
+  "loteId": null
+}</pre></div></div>
+  </article><article class="card">
+    <div class="card-head">
+      <span class="method m-delete">DELETE</span>
+      <span class="name">DELETE operacion (ADMIN)</span>
+      <span class="spacer"></span>
+      <span class="status ok">204 No Content</span>
+      <span class="time">9 ms</span>
+    </div>
+    <div class="url">http://localhost:8080/api/operaciones/5</div>
+    <div class="tests"><span class="pass">✓ 204 No Content</span></div>
+    <div class="bodies"><div class="body"><div class="label">Request body</div><div class="empty">Sin cuerpo</div></div><div class="body"><div class="label">Response body</div><div class="empty">Sin cuerpo (204)</div></div></div>
+  </article></div>
+  <h2>Resumen de las 20 peticiones</h2>
+  <table class="results">
+  <thead><tr><th>Carpeta</th><th>Petición</th><th>Método</th><th>Estado</th><th>Tiempo</th><th>Asserts</th></tr></thead>
+  <tbody><tr>
+        <td class="dim">01 - Autenticacion</td>
+        <td>Login ADMIN</td>
+        <td><span class="method m-post">POST</span></td>
+        <td><span class="status ok">200 OK</span></td>
+        <td class="num">90 ms</td>
+        <td class="num">3/3</td>
+      </tr><tr>
+        <td class="dim">01 - Autenticacion</td>
+        <td>Login GUEST</td>
+        <td><span class="method m-post">POST</span></td>
+        <td><span class="status ok">200 OK</span></td>
+        <td class="num">77 ms</td>
+        <td class="num">2/2</td>
+      </tr><tr>
+        <td class="dim">01 - Autenticacion</td>
+        <td>Registro publico (rol forzado USER)</td>
+        <td><span class="method m-post">POST</span></td>
+        <td><span class="status ok">201 Created</span></td>
+        <td class="num">79 ms</td>
+        <td class="num">2/2</td>
+      </tr><tr>
+        <td class="dim">02 - Seguridad por rol</td>
+        <td>GET sin token -&gt; 401</td>
+        <td><span class="method m-get">GET</span></td>
+        <td><span class="status warn">401 Unauthorized</span></td>
+        <td class="num">4 ms</td>
+        <td class="num">1/1</td>
+      </tr><tr>
+        <td class="dim">02 - Seguridad por rol</td>
+        <td>GUEST no puede crear producto -&gt; 403</td>
+        <td><span class="method m-post">POST</span></td>
+        <td><span class="status deny">403 Forbidden</span></td>
+        <td class="num">7 ms</td>
+        <td class="num">1/1</td>
+      </tr><tr>
+        <td class="dim">03 - Productos (CRUD)</td>
+        <td>GET productos</td>
+        <td><span class="method m-get">GET</span></td>
+        <td><span class="status ok">200 OK</span></td>
+        <td class="num">11 ms</td>
+        <td class="num">2/2</td>
+      </tr><tr>
+        <td class="dim">03 - Productos (CRUD)</td>
+        <td>GET producto por id</td>
+        <td><span class="method m-get">GET</span></td>
+        <td><span class="status ok">200 OK</span></td>
+        <td class="num">22 ms</td>
+        <td class="num">2/2</td>
+      </tr><tr>
+        <td class="dim">03 - Productos (CRUD)</td>
+        <td>POST producto</td>
+        <td><span class="method m-post">POST</span></td>
+        <td><span class="status ok">201 Created</span></td>
+        <td class="num">29 ms</td>
+        <td class="num">2/2</td>
+      </tr><tr>
+        <td class="dim">03 - Productos (CRUD)</td>
+        <td>PUT producto</td>
+        <td><span class="method m-put">PUT</span></td>
+        <td><span class="status ok">200 OK</span></td>
+        <td class="num">27 ms</td>
+        <td class="num">3/3</td>
+      </tr><tr>
+        <td class="dim">03 - Productos (CRUD)</td>
+        <td>DELETE producto</td>
+        <td><span class="method m-delete">DELETE</span></td>
+        <td><span class="status ok">204 No Content</span></td>
+        <td class="num">24 ms</td>
+        <td class="num">1/1</td>
+      </tr><tr>
+        <td class="dim">04 - Lotes y temperaturas</td>
+        <td>GET lotes</td>
+        <td><span class="method m-get">GET</span></td>
+        <td><span class="status ok">200 OK</span></td>
+        <td class="num">16 ms</td>
+        <td class="num">2/2</td>
+      </tr><tr>
+        <td class="dim">04 - Lotes y temperaturas</td>
+        <td>POST lote</td>
+        <td><span class="method m-post">POST</span></td>
+        <td><span class="status ok">201 Created</span></td>
+        <td class="num">23 ms</td>
+        <td class="num">2/2</td>
+      </tr><tr>
+        <td class="dim">04 - Lotes y temperaturas</td>
+        <td>POST temperatura</td>
+        <td><span class="method m-post">POST</span></td>
+        <td><span class="status ok">201 Created</span></td>
+        <td class="num">12 ms</td>
+        <td class="num">2/2</td>
+      </tr><tr>
+        <td class="dim">04 - Lotes y temperaturas</td>
+        <td>PUT temperatura</td>
+        <td><span class="method m-put">PUT</span></td>
+        <td><span class="status ok">200 OK</span></td>
+        <td class="num">19 ms</td>
+        <td class="num">2/2</td>
+      </tr><tr>
+        <td class="dim">04 - Lotes y temperaturas</td>
+        <td>DELETE temperatura</td>
+        <td><span class="method m-delete">DELETE</span></td>
+        <td><span class="status ok">204 No Content</span></td>
+        <td class="num">10 ms</td>
+        <td class="num">1/1</td>
+      </tr><tr>
+        <td class="dim">04 - Lotes y temperaturas</td>
+        <td>DELETE lote</td>
+        <td><span class="method m-delete">DELETE</span></td>
+        <td><span class="status ok">204 No Content</span></td>
+        <td class="num">9 ms</td>
+        <td class="num">1/1</td>
+      </tr><tr>
+        <td class="dim">05 - Operaciones</td>
+        <td>GET operaciones</td>
+        <td><span class="method m-get">GET</span></td>
+        <td><span class="status ok">200 OK</span></td>
+        <td class="num">10 ms</td>
+        <td class="num">2/2</td>
+      </tr><tr>
+        <td class="dim">05 - Operaciones</td>
+        <td>POST operacion (despacho)</td>
+        <td><span class="method m-post">POST</span></td>
+        <td><span class="status ok">201 Created</span></td>
+        <td class="num">11 ms</td>
+        <td class="num">2/2</td>
+      </tr><tr>
+        <td class="dim">05 - Operaciones</td>
+        <td>PUT recepcion</td>
+        <td><span class="method m-put">PUT</span></td>
+        <td><span class="status ok">200 OK</span></td>
+        <td class="num">11 ms</td>
+        <td class="num">2/2</td>
+      </tr><tr>
+        <td class="dim">05 - Operaciones</td>
+        <td>DELETE operacion (ADMIN)</td>
+        <td><span class="method m-delete">DELETE</span></td>
+        <td><span class="status ok">204 No Content</span></td>
+        <td class="num">9 ms</td>
+        <td class="num">1/1</td>
+      </tr></tbody>
+</table>
+  <div class="conclusion">Conclusión: la colección valida autenticación JWT, registro con rol forzado a USER, rechazo de peticiones sin token (401), denegación por rol (403) y el ciclo CRUD completo de productos, lotes, temperaturas y operaciones. Todas las aserciones finalizaron correctamente.</div>
+    <footer>Salida real de <code>postman collection run docs/postman/ColdTrace-API.postman_collection.json</code>. Las capturas se generan con Playwright a partir de la salida verbose; no son maquetas.</footer>
+  </section>
+</body></html>

@@ -11,7 +11,7 @@ services:
     plan: free
     # Cambia la region si tu proyecto de Supabase esta en otra zona.
     region: virginia
-    rootDir: proyectointegradorfabiano
+    rootDir: backend
     dockerfilePath: ./Dockerfile
     healthCheckPath: /actuator/health
     autoDeploy: true
