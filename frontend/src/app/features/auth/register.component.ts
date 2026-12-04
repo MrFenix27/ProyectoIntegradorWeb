@@ -72,9 +72,9 @@ function passwordsCoinciden(group: AbstractControl): ValidationErrors | null {
             formControlName="confirmar"
             placeholder="Repetir contraseña"
             autocomplete="new-password"
-            [class.campo-invalido]="invalido('confirmar')"
+            [class.campo-invalido]="mostrarErrorConfirmar()"
           />
-          <small class="field-error" *ngIf="invalido('confirmar')">
+          <small class="field-error" *ngIf="mostrarErrorConfirmar()">
             <ng-container *ngIf="form.get('confirmar')?.hasError('required')">Debes repetir la contraseña.</ng-container>
             <ng-container *ngIf="form.hasError('noCoinciden')">Las contraseñas no coinciden.</ng-container>
           </small>
@@ -115,6 +115,16 @@ export class RegisterComponent {
   invalido(campo: 'username' | 'password' | 'confirmar'): boolean {
     const control = this.form.get(campo)!;
     return control.invalid && (control.dirty || control.touched);
+  }
+
+  /**
+   * El error de coincidencia vive en el grupo, no en el control "confirmar".
+   * Por eso se evalúan ambos: el required del control y el validador cruzado.
+   */
+  mostrarErrorConfirmar(): boolean {
+    const confirmar = this.form.get('confirmar')!;
+    const tocado = confirmar.dirty || confirmar.touched;
+    return tocado && (confirmar.invalid || this.form.hasError('noCoinciden'));
   }
 
   registrar(): void {

@@ -28,6 +28,8 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<!-- Marca de build para invalidar la cache de Docker en Render. -->
+		<coldtrace.build.revision>2026-12-03-2</coldtrace.build.revision>
 	</properties>
 	<dependencies>
 		<dependency>

@@ -45,8 +45,8 @@ public class AuthController {
         if (usuarios.existsByUsername(username)) {
             throw new IllegalArgumentException("El username ya existe");
         }
-        // Registro publico: el rol siempre es USER. Evita que un cliente se
-        // auto-asigne ADMIN enviando "rol" en el cuerpo de la peticion.
+        // Build 2026-12-03: registro publico siempre USER. Evita que un cliente
+        // se auto-asigne ADMIN enviando "rol" en el cuerpo de la peticion.
         Usuario u = new Usuario(username, passwordEncoder.encode(req.getPassword()), Rol.USER);
         usuarios.save(u);
         String token = jwtUtil.generarToken(u.getUsername(), u.getRol().name());
