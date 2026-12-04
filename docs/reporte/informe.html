@@ -317,9 +317,10 @@
   </div>
 
   <div class="note" style="margin-top:8mm">
-    <b>Cómo leer las capturas.</b> Todas las imágenes fueron tomadas del sistema en ejecución
-    (backend en <code>localhost:8080</code> y frontend en <code>localhost:4200</code>) y se
-    regeneran automáticamente con la suite de pruebas de navegador del proyecto.
+    <b>Cómo leer las capturas.</b> Todas las imágenes fueron tomadas del sistema en ejecución.
+    Las capturas de las secciones 3 y 4 se regeneraron contra el despliegue real
+    (Vercel + Render + Supabase) con la suite Playwright del proyecto; la misma suite también
+    corre en local con <code>localhost:4200</code> y <code>localhost:8080</code>.
   </div>
 </section>
 
@@ -338,9 +339,9 @@
   <div class="metrics">
     <div class="metric"><div class="l">Vistas</div><div class="v">7</div><div class="s">login, registro, panel, lotes, detalle, logística, trazabilidad</div></div>
     <div class="metric"><div class="l">Endpoints</div><div class="v">20</div><div class="s">REST con roles por método</div></div>
-    <div class="metric"><div class="l">Pruebas E2E</div><div class="v">7/7</div><div class="s">Playwright sobre la app real</div></div>
+    <div class="metric"><div class="l">Pruebas E2E</div><div class="v">7/7</div><div class="s">Playwright sobre la app desplegada</div></div>
     <div class="metric"><div class="l">Tests backend</div><div class="v">10/10</div><div class="s">JUnit + Mockito</div></div>
-    <div class="metric"><div class="l">Postman</div><div class="v">36/36</div><div class="s">aserciones de API</div></div>
+    <div class="metric"><div class="l">Postman</div><div class="v">36/36</div><div class="s">aserciones en local y producción</div></div>
   </div>
 
   <h3>Alcance funcional</h3>
@@ -824,16 +825,17 @@ recargar(): void {
     Además de las pruebas de navegador, la API se verifica con una colección Postman versionada en
     <code>docs/postman/ColdTrace-API.postman_collection.json</code>. La colección cubre autenticación
     JWT, registro con rol forzado, control de acceso por rol y el ciclo CRUD completo de productos,
-    lotes, temperaturas y operaciones. Se ejecutó contra el backend local con el perfil H2 mediante
-    Postman CLI 1.74.0:
+    lotes, temperaturas y operaciones. Se ejecutó contra el backend local con el perfil H2 y también
+    contra el despliegue real (Render + Supabase) mediante Postman CLI 1.74.0:
   </p>
   <pre><span class="c"># Ejecución reproducible (desde la raíz del repositorio)</span>
 postman collection run docs/postman/ColdTrace-API.postman_collection.json `
-  --env-var baseUrl=http://localhost:8080</pre>
+  --env-var baseUrl=https://coldtrace-api-k6sn.onrender.com</pre>
   <p>
-    Resultado: <b>20 peticiones</b>, <b>36 aserciones</b> y <b>0 fallos</b>. Las capturas siguientes
-    se generaron a partir de la salida real del comando, no son maquetas. La colección también puede
-    importarse en la aplicación de Postman y ejecutarse con el Collection Runner.
+    Resultado en ambos entornos: <b>20 peticiones</b>, <b>36 aserciones</b> y <b>0 fallos</b>. Las
+    capturas siguientes se generaron a partir de la salida real del comando, no son maquetas. La
+    colección también puede importarse en la aplicación de Postman y ejecutarse con el Collection
+    Runner. El mismo despliegue se validó con la suite Playwright: <b>7/7 pruebas E2E</b>.
   </p>
 
   <div class="figure">

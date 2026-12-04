@@ -174,8 +174,9 @@ curl http://localhost:8081/actuator/health
 | Síntoma | Causa | Solución |
 |---|---|---|
 | `UnknownHostException: db.<ref>.supabase.co` | conexión directa IPv6 | usar Session pooler |
-| `FATAL: (ENOTFOUND) tenant/user postgres.<ref> not found` | shard del pooler equivocado (`aws-0` vs `aws-1`) | copiar el host exacto de Connect → Session pooler y probar el otro shard |
+| `FATAL: (ENOTFOUND) tenant/user postgres.<ref> not found` | shard del pooler equivocado (`aws-0` vs `aws-1`), proyecto Supabase pausado o usuario con salto de línea | copiar el host exacto de Connect → Session pooler, restaurar el proyecto si está pausado y borrar espacios/saltos del valor de `SPRING_DATASOURCE_USERNAME` |
 | `FATAL: password authentication failed` | usuario sin `.<PROJECT_REF>` | usuario `postgres.<ref>` |
+| El backend lleva días caído y no arranca | Supabase Free pausó el proyecto por inactividad | Dashboard de Supabase → **Restore project** y redeploy |
 | `too many connections` | pool grande en free tier | `DB_POOL_MAX=5` |
 | CORS bloqueado en el navegador | `FRONTEND_URL` desactualizado | actualizar y redeploy |
 | 404 al recargar `/lotes` | rewrite SPA | revisar `vercel.json` |
